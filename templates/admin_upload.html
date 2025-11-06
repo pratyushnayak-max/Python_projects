@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Upload Master Excel</title>
+  <link rel="icon" href="/favicon.ico">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.min.css">
+  <style>
+    main { max-width: 800px; margin: 2rem auto; }
+  </style>
+</head>
+<body>
+  <main>
+    <h2>Upload Master Excel</h2>
+    <p>Expected columns (first sheet, row 1 headers):
+      <code>District</code>, <code>Sangha</code>, <code>Name</code>, <code>Gender</code>,
+      <code>Phone</code>, <code>Occupation</code>.
+      Phone and Occupation are optional but will be stored and shown on the portal.
+    </p>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+          <article class="{{ 'secondary' if category == 'success' else 'contrast' }}">{{ message }}</article>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+    <form action="{{ url_for('admin_upload_post') }}" method="post" enctype="multipart/form-data">
+      <label>
+        Excel file
+        <input type="file" name="excel" accept=".xlsx,.xls" required>
+      </label>
+      <button type="submit">Upload</button>
+      <a role="button" class="secondary" href="{{ url_for('download_master') }}">Download current master.xlsx</a>
+      <a role="button" class="secondary" href="{{ url_for('index') }}">Back</a>
+    </form>
+
+    {% if preview and preview|length > 0 %}
+    <h4>Current Master Preview</h4>
+    <table>
+      <thead>
+        <tr>
+          {% for h in preview[0] %}
+          <th>{{ h }}</th>
+          {% endfor %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in preview[1:] %}
+        <tr>
+          {% for cell in row %}
+          <td>{{ cell }}</td>
+          {% endfor %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% endif %}
+  </main>
+</body>
+</html>
+
+

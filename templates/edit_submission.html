@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Edit Submission #{{ s.id }}</title>
+  <link rel="icon" href="/favicon.ico">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.min.css">
+  <style>
+    main { max-width: 900px; margin: 2rem auto; }
+    .grid { grid-template-columns: 1fr 1fr; gap: 1rem; }
+  </style>
+</head>
+<body>
+  <main>
+    <h2>Edit Submission #{{ s.id }}</h2>
+    <form action="{{ url_for('edit_submission_post', submission_id=s.id) }}" method="post" enctype="multipart/form-data">
+      <div class="grid">
+        <label>Name<input type="text" name="name" value="{{ s.name }}"></label>
+        <label>Sangha<input type="text" name="sangha_name" value="{{ s.sangha_name or '' }}"></label>
+        <label>District<input type="text" name="district" value="{{ s.district or '' }}"></label>
+        <label>Gender<input type="text" name="gender" value="{{ s.gender or '' }}"></label>
+        <label>Age<input type="number" name="age" value="{{ s.age if s.age is not none else '' }}"></label>
+        <label>Phone<input type="text" name="phone" value="{{ s.phone or '' }}"></label>
+        <label>Occupation<input type="text" name="occupation" value="{{ s.occupation or '' }}"></label>
+        <label>
+          Current Photo<br>
+          {% if s.photo_path %}
+            <a href="/{{ s.photo_path }}" target="_blank"><img class="thumb" style="max-height:96px;border-radius:6px" src="/{{ s.photo_path }}" alt="photo"></a>
+          {% else %}
+            <small>None</small>
+          {% endif %}
+        </label>
+        <label>
+          Replace Photo
+          <input type="file" name="photo" accept="image/*">
+        </label>
+        <label>
+          Current Receipt<br>
+          {% if s.receipt_path %}
+            <a href="/{{ s.receipt_path }}" target="_blank"><img class="thumb" style="max-height:96px;border-radius:6px" src="/{{ s.receipt_path }}" alt="receipt"></a>
+          {% else %}
+            <small>None</small>
+          {% endif %}
+        </label>
+        <label>
+          Replace Receipt
+          <input type="file" name="receipt" accept="image/*">
+        </label>
+      </div>
+      <button type="submit">Save</button>
+      <a role="button" class="secondary" href="{{ url_for('list_view') }}">Cancel</a>
+    </form>
+  </main>
+</body>
+</html>
+
+

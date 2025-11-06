@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Submissions</title>
+  <link rel="icon" href="/favicon.ico">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.min.css">
+  <style>
+    main { max-width: 1100px; margin: 2rem auto; }
+    table { width: 100%; }
+    img.thumb { max-height: 64px; border-radius: 6px; }
+    td { vertical-align: middle; }
+  </style>
+</head>
+<body>
+  <main>
+    <h2>Submissions</h2>
+    <form method="get" action="{{ url_for('list_view') }}" class="grid" style="grid-template-columns: 1fr auto; gap: .5rem; align-items: end;">
+      <label>Search
+        <input type="text" name="q" value="{{ q or '' }}" placeholder="Search by name, sangha, phone, etc.">
+      </label>
+      <button type="submit">Search</button>
+    </form>
+    <p>
+      <a role="button" href="{{ url_for('index') }}">New Entry</a>
+      <a role="button" class="contrast" href="{{ url_for('download_excel') }}">Download Excel</a>
+      <a role="button" class="secondary" href="{{ url_for('logout') }}">Logout</a>
+    </p>
+    <table>
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Created</th>
+          <th>Name</th>
+          <th>Sangha</th>
+          <th>District</th>
+          <th>Gender</th>
+          <th>Age</th>
+          <th>Phone</th>
+          <th>Occupation</th>
+          <th>Photo</th>
+          <th>Receipt</th>
+          <th>Entered By</th>
+          <th>Updated By</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in rows %}
+        <tr>
+          <td>{{ r.id }}</td>
+          <td>{{ r.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+          <td>{{ r.name }}</td>
+          <td>{{ r.sangha_name or '' }}</td>
+          <td>{{ r.district or '' }}</td>
+          <td>{{ r.gender or '' }}</td>
+          <td>{{ r.age if r.age is not none else '' }}</td>
+          <td>{{ r.phone or '' }}</td>
+          <td>{{ r.occupation or '' }}</td>
+          <td>
+            {% if r.photo_path %}
+              <a href="/{{ r.photo_path }}" target="_blank">
+                <img class="thumb" src="/{{ r.photo_path }}" alt="photo">
+              </a>
+            {% endif %}
+          </td>
+          <td>
+            {% if r.receipt_path %}
+              <a href="/{{ r.receipt_path }}" target="_blank">
+                <img class="thumb" src="/{{ r.receipt_path }}" alt="receipt">
+              </a>
+            {% endif %}
+          </td>
+          <td>{{ r.entered_by or '' }}</td>
+          <td>{{ r.updated_by or '' }}</td>
+          <td><a href="{{ url_for('edit_submission', submission_id=r.id) }}">Edit</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </main>
+</body>
+</html>
+
+

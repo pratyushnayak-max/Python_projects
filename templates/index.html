@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NSS Data Entry Portal</title>
+  <link rel="icon" href="/favicon.ico">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.min.css">
+  <style>
+    .container { max-width: 1100px; margin: 2rem auto; }
+    .header-card { background: #f8fafc; border: 1px solid #e5e7eb; border-radius: 12px; padding: 1rem; margin-bottom: 1rem; }
+    .header-row { display: grid; grid-template-columns: 140px 1fr 140px; align-items: center; }
+    .page-title { text-align: center; margin: 0; }
+    nav.menu { text-align: left; }
+    nav.menu a { display: inline-block; margin: .2rem .2rem; padding: .35rem .6rem; font-size: .9rem; line-height: 1.2; border-radius: 8px; }
+    nav.menu a.secondary { background: #f1f5f9; }
+    nav.menu a.contrast { background: #0ea5e9; color: #fff; }
+    .view-btn { background: #6366f1; color: #fff; }
+    .logout-btn { background: #ef4444; color: #fff; }
+    .menu-toggle { display: inline-block; background: #0ea5e9; color: #fff; border-radius: 8px; }
+    .menu.collapsed { display: none; }
+    .messages { margin-bottom: 1rem; }
+    .grid { grid-template-columns: 1fr 1fr; gap: 1rem; }
+    .submit-btn { background: #16a34a; color: #fff; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header-card">
+      <div class="header-row">
+        <button type="button" class="menu-toggle" id="menuToggle">☰ Menu</button>
+        <h2 class="page-title">NSS Data Entry Portal</h2>
+        <span></span>
+      </div>
+      <nav class="menu collapsed" id="topMenu">
+        <a role="button" class="view-btn" href="{{ url_for('list_view') }}">View Submissions</a>
+        <a role="button" class="contrast" href="{{ url_for('download_excel') }}">Download Excel</a>
+        {% if session.get('role') == 'admin' %}
+        <a role="button" href="{{ url_for('admin_upload_form') }}">Upload Master Excel</a>
+        <a role="button" href="{{ url_for('users_page') }}">Manage Users</a>
+        {% endif %}
+        <a role="button" class="logout-btn" href="{{ url_for('logout') }}">Logout</a>
+      </nav>
+    </div>
+    <main>
+
+    <div class="messages">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          {% for category, message in messages %}
+            <article class="{{ 'secondary' if category == 'success' else 'contrast' }}">
+              {{ message }}
+            </article>
+          {% endfor %}
+        {% endif %}
+      {% endwith %}
+    </div>
+
+    <form action="{{ url_for('submit') }}" method="post" enctype="multipart/form-data">
+      <div class="grid">
+        <label>
+          District
+          <select name="district" id="district"></select>
+        </label>
+        <label>
+          Sangha Name
+          <select name="sangha_name" id="sangha"></select>
+        </label>
+        <label>
+          Gender
+          <select name="gender" id="gender">
+            <option value="">-- Select --</option>
+            <option>Male</option>
+            <option>Female</option>
+            <option>Other</option>
+          </select>
+        </label>
+        <input type="hidden" name="member_id" id="member_id">
+        <label>
+          Name (from list)
+          <select name="name" id="member_name"></select>
+        </label>
+        <label>
+          Or, Custom Name (if not present)
+          <input type="text" name="custom_name" id="custom_name" placeholder="Enter custom name">
+        </label>
+        <label>
+          Age
+          <input type="number" min="0" step="1" name="age" placeholder="Age">
+        </label>
+        <label>
+          Phone Number
+          <input type="tel" name="phone" id="phone" placeholder="Phone number">
+        </label>
+        <label>
+          Occupation
+          <input type="text" name="occupation" id="occupation" placeholder="Occupation">
+        </label>
+        <label>
+          Photo
+          <input type="file" name="photo" accept="image/*">
+        </label>
+        <label>
+          Receipt Image
+          <input type="file" name="receipt" accept="image/*">
+        </label>
+      </div>
+
+      <button type="submit" class="submit-btn">Save Entry</button>
+    </form>
+
+    <script>
+      // Top menu toggle
+      const topMenu = document.getElementById('topMenu');
+      const menuToggle = document.getElementById('menuToggle');
+      if (topMenu && menuToggle) {
+        menuToggle.addEventListener('click', () => {
+          topMenu.classList.toggle('collapsed');
+        });
+      }
+      async function fetchJSON(url) {
+        const res = await fetch(url);
+        return await res.json();
+      }
+      async function loadDistricts() {
+        const dSel = document.getElementById('district');
+        dSel.innerHTML = '<option value="">-- Select --</option>';
+        const data = await fetchJSON('/api/districts');
+        for (const d of data.items) {
+          const opt = document.createElement('option');
+          opt.value = d.id; opt.textContent = d.name; opt.dataset.name = d.name;
+          dSel.appendChild(opt);
+        }
+      }
+      async function loadSanghas() {
+        const dSel = document.getElementById('district');
+        const sSel = document.getElementById('sangha');
+        sSel.innerHTML = '<option value="">-- Select --</option>';
+        if (!dSel.value) return;
+        const data = await fetchJSON('/api/sanghas?district_id=' + encodeURIComponent(dSel.value));
+        for (const s of data.items) {
+          const opt = document.createElement('option');
+          opt.value = s.name; opt.textContent = s.name; opt.dataset.id = s.id;
+          sSel.appendChild(opt);
+        }
+      }
+      async function loadNames() {
+        const sSel = document.getElementById('sangha');
+        const gSel = document.getElementById('gender');
+        const nSel = document.getElementById('member_name');
+        nSel.innerHTML = '<option value="">-- Select --</option>';
+        const sanghaId = sSel.options[sSel.selectedIndex]?.dataset?.id;
+        if (!sanghaId) return;
+        const params = new URLSearchParams({ sangha_id: sanghaId });
+        if (gSel.value) params.set('gender', gSel.value);
+        const data = await fetchJSON('/api/names?' + params.toString());
+        for (const m of data.items) {
+          const opt = document.createElement('option');
+          opt.value = m.name; opt.textContent = m.name;
+          opt.dataset.id = m.id;
+          opt.dataset.phone = m.phone || '';
+          opt.dataset.occupation = m.occupation || '';
+          nSel.appendChild(opt);
+        }
+      }
+      function onNameChanged() {
+        const nSel = document.getElementById('member_name');
+        const opt = nSel.options[nSel.selectedIndex];
+        document.getElementById('member_id').value = opt?.dataset?.id || '';
+        document.getElementById('phone').value = opt?.dataset?.phone || '';
+        document.getElementById('occupation').value = opt?.dataset?.occupation || '';
+      }
+      document.getElementById('district').addEventListener('change', () => { loadSanghas(); document.getElementById('member_name').innerHTML=''; });
+      document.getElementById('sangha').addEventListener('change', () => { loadNames().then(onNameChanged); });
+      document.getElementById('gender').addEventListener('change', () => { loadNames().then(onNameChanged); });
+      document.getElementById('member_name').addEventListener('change', onNameChanged);
+      loadDistricts();
+    </script>
+    </main>
+  </div>
+  
+</body>
+</html>
+
+

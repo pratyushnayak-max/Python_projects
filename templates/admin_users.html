@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Manage Users</title>
+  <link rel="icon" href="/favicon.ico">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.min.css">
+  <style>
+    main { max-width: 900px; margin: 2rem auto; }
+    table { width: 100%; }
+  </style>
+</head>
+<body>
+  <main>
+    <h2>Users</h2>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+          <article class="{{ 'contrast' if category == 'error' else 'secondary' }}">{{ message }}</article>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    <article>
+      <h4>Create New User</h4>
+      <form action="{{ url_for('users_create') }}" method="post" class="grid">
+        <label>Username<input type="text" name="username" required></label>
+        <label>Password<input type="password" name="password" required></label>
+        <label>Role
+          <select name="role">
+            <option value="data">Data Entry</option>
+            <option value="admin">Admin</option>
+          </select>
+        </label>
+        <button type="submit">Create</button>
+      </form>
+    </article>
+
+    <h4>Existing Users</h4>
+    <table>
+      <thead><tr><th>ID</th><th>Username</th><th>Role</th></tr></thead>
+      <tbody>
+        {% for u in users %}
+        <tr><td>{{ u.id }}</td><td>{{ u.username }}</td><td>{{ u.role }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    <p>
+      <a role="button" href="{{ url_for('index') }}">Back</a>
+    </p>
+  </main>
+</body>
+</html>
+
+
